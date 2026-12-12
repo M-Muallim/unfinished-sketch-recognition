@@ -3,13 +3,14 @@
 Every script imports from here, so changing a number in this file changes it
 everywhere (one source of truth).
 """
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = ROOT / "data" / "raw"            # downloaded .ndjson files
 PROCESSED_DIR = ROOT / "data" / "processed"  # our sampled + split drawings
-RUNS_DIR = ROOT / "runs"                   # checkpoints + training logs
-RESULTS_DIR = ROOT / "results"             # tables and figures for the report
+RUNS_DIR = Path(os.environ.get("SKETCH_RUNS_DIR", ROOT / "runs"))  # checkpoints + training logs
+RESULTS_DIR = Path(os.environ.get("SKETCH_RESULTS_DIR", ROOT / "results"))  # tables and figures for the report
 
 # 10 everyday object categories from Google's Quick, Draw! dataset.
 CATEGORIES = [

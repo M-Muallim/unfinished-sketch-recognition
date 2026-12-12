@@ -1,2 +1,11 @@
 gru_complete_seed0: 373,322 params on cpu
   epoch  1 loss 2.257 val 0.053 0.110 0.183 0.194 mean 0.135 (56s) *
+  epoch  2 loss 1.943 val 0.211 0.306 0.402 0.399 mean 0.330 (48s) *
+  epoch  3 loss 1.476 val 0.271 0.417 0.576 0.593 mean 0.464 (48s) *
+  epoch  4 loss 1.112 val 0.258 0.410 0.624 0.662 mean 0.488 (47s) *
+  epoch  5 loss 0.761 val 0.324 0.538 0.780 0.817 mean 0.615 (47s) *
+  epoch  6 loss 0.534 val 0.356 0.588 0.841 0.874 mean 0.665 (47s) *
+  epoch  7 loss 0.382 val 0.410 0.638 0.857 0.886 mean 0.698 (48s) *
+  epoch  8 loss 0.268 val 0.463 0.685 0.897 0.924 mean 0.742 (47s) *
+  epoch  9 loss 0.197 val 0.503 0.719 0.916 0.939 mean 0.769 (48s) *
+  epoch 10 loss 0.141 val 0.498 0.715 0.916 0.944 mean 0.768 (47s)

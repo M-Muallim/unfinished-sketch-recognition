@@ -114,3 +114,41 @@ def shuffle_strokes(drawing, rng: np.random.Generator):
     point order and its position on the page."""
     order = rng.permutation(len(drawing))
     return [drawing[i] for i in order]
+
+
+# --------------------------------------------------------------------------
+# Live drawings (demo): make raw mouse strokes look like the training data
+# --------------------------------------------------------------------------
+def _rdp(points: np.ndarray, eps: float) -> np.ndarray:
+    """Ramer-Douglas-Peucker line simplification (keeps the corners, drops
+    points that lie almost on a straight line)."""
+    if len(points) < 3:
+        return points
+    start, end = points[0], points[-1]
+    line = end - start
+    norm = np.hypot(*line)
+    if norm == 0:
+        dists = np.hypot(*(points - start).T)
+    else:
+        dists = np.abs(line[0] * (points[:, 1] - start[1]) - line[1] * (points[:, 0] - start[0])) / norm
+    i = int(np.argmax(dists))
+    if dists[i] > eps:
+        left = _rdp(points[: i + 1], eps)
+        right = _rdp(points[i:], eps)
+        return np.vstack([left[:-1], right])
+    return np.vstack([start, end])
+
+
+def simplify_raw(strokes, eps: float = 2.0):
+    """Same recipe Google used for the 'simplified' files: align to the
+    top-left, scale so the longer side is 255, then simplify each stroke with
+    RDP (epsilon 2). Input/output: list of [xs, ys]."""
+    pts = np.concatenate([np.stack(s, 1) for s in strokes]).astype(np.float64)
+    lo = pts.min(0)
+    scale = 255.0 / max(float((pts.max(0) - lo).max()), 1.0)
+    out = []
+    for xs, ys in strokes:
+        s = (np.stack([xs, ys], 1).astype(np.float64) - lo) * scale
+        s = _rdp(s, eps)
+        out.append([s[:, 0].round().tolist(), s[:, 1].round().tolist()])
+    return out

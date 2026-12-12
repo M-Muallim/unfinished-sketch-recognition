@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recognizing Unfinished Sketches · live demo</title>
+<style>
+  :root { --ink:#1d2433; --muted:#6b7280; --line:#e5e7eb; --cnn:#08519c; --gru:#d94801; --bg:#f7f7f5; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:20px 28px 8px; }
+  h1 { margin:0; font-size:22px; }
+  header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { display:flex; gap:24px; padding:16px 28px 28px; flex-wrap:wrap; align-items:flex-start; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; }
+  #pad { display:block; width:440px; height:440px; border:1px solid var(--line); border-radius:8px;
+         background:#fff; touch-action:none; cursor:crosshair; }
+  .row { display:flex; gap:8px; margin-top:12px; align-items:center; }
+  button { font:inherit; font-size:14px; padding:8px 14px; border-radius:8px; border:1px solid var(--line);
+           background:#fff; cursor:pointer; }
+  button.primary { background:var(--ink); color:#fff; border-color:var(--ink); }
+  #status { color:var(--muted); font-size:13px; margin-left:auto; }
+  .side { display:flex; flex-direction:column; gap:16px; min-width:340px; }
+  h2 { margin:0 0 10px; font-size:15px; display:flex; align-items:center; gap:8px; }
+  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+  .guess { display:grid; grid-template-columns: 90px 1fr 48px; gap:8px; align-items:center; margin:6px 0; font-size:14px; }
+  .bar { height:12px; border-radius:6px; background:#f0f0f0; overflow:hidden; }
+  .bar > div { height:100%; border-radius:6px; transition: width .25s; }
+  .guess:first-child .name { font-weight:600; }
+  .pct { text-align:right; font-variant-numeric: tabular-nums; color:var(--muted); }
+  .seen { display:flex; gap:14px; align-items:center; font-size:13px; color:var(--muted); }
+  .seen img { width:144px; height:144px; image-rendering:pixelated; border-radius:6px; background:#000; }
+  .hint { font-size:13px; color:var(--muted); line-height:1.5; }
+  .history { font-size:12px; color:var(--muted); line-height:1.6; max-height:120px; overflow:auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Recognizing Unfinished Sketches</h1>
+  <p>Draw one of: <span id="cats">…</span>. Both models guess again every time you lift the pen.</p>
+</header>
+<main>
+  <div class="card">
+    <canvas id="pad" width="440" height="440"></canvas>
+    <div class="row">
+      <button id="undo">Undo stroke</button>
+      <button id="clear" class="primary">Clear</button>
+      <span id="status">Start drawing</span>
+    </div>
+  </div>
+  <div class="side">
+    <div class="card"><h2><span class="dot" style="background:var(--cnn)"></span>CNN · looks at the picture</h2><div id="cnn"></div></div>
+    <div class="card"><h2><span class="dot" style="background:var(--gru)"></span>GRU · reads the pen movements in order</h2><div id="gru"></div></div>
+    <div class="card">
+      <div class="seen"><img id="cnnInput" alt="What the CNN sees"><div>What the CNN actually sees:<br>your strokes, rescaled using only what is visible and shrunk to 48 × 48 pixels.</div></div>
+    </div>
+    <div class="card"><h2>Guesses after each stroke</h2><div id="history" class="history">–</div></div>
+  </div>
+</main>
+<script>
+const pad = document.getElementById("pad"), ctx = pad.getContext("2d");
+let strokes = [], current = null, history = [];
+ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#1d2433";
+
+fetch("/categories").then(r => r.json()).then(c => document.getElementById("cats").textContent = c.join(", "));
+
+function pos(e) { const r = pad.getBoundingClientRect(); return [ (e.clientX - r.left) * pad.width / r.width, (e.clientY - r.top) * pad.height / r.height ]; }
+pad.addEventListener("pointerdown", e => { pad.setPointerCapture(e.pointerId); const [x,y] = pos(e); current = [[x],[y]]; });
+pad.addEventListener("pointermove", e => {
+  if (!current) return; const [x,y] = pos(e); const n = current[0].length;
+  ctx.beginPath(); ctx.moveTo(current[0][n-1], current[1][n-1]); ctx.lineTo(x, y); ctx.stroke();
+  current[0].push(x); current[1].push(y);
+});
+function endStroke() { if (!current) return; strokes.push(current); current = null; predict(); }
+pad.addEventListener("pointerup", endStroke); pad.addEventListener("pointercancel", endStroke);
+
+function redraw() {
+  ctx.clearRect(0, 0, pad.width, pad.height);
+  for (const [xs, ys] of strokes) { ctx.beginPath(); ctx.moveTo(xs[0], ys[0]); for (let i = 1; i < xs.length; i++) ctx.lineTo(xs[i], ys[i]); if (xs.length === 1) ctx.lineTo(xs[0] + .1, ys[0]); ctx.stroke(); }
+}
+document.getElementById("undo").onclick = () => { strokes.pop(); history.pop(); redraw(); strokes.length ? predict(false) : reset(); };
+document.getElementById("clear").onclick = () => { strokes = []; history = []; redraw(); reset(); };
+
+function reset() {
+  for (const id of ["cnn", "gru"]) document.getElementById(id).innerHTML = '<div class="hint">Waiting for the first stroke…</div>';
+  document.getElementById("cnnInput").removeAttribute("src");
+  document.getElementById("history").textContent = "–";
+  document.getElementById("status").textContent = "Start drawing";
+}
+
+function show(id, guesses, color) {
+  document.getElementById(id).innerHTML = guesses.map(g =>
+    `<div class="guess"><span class="name">${g.label}</span><div class="bar"><div style="width:${(g.prob*100).toFixed(1)}%;background:${color}"></div></div><span class="pct">${(g.prob*100).toFixed(0)}%</span></div>`).join("");
+}
+
+async function predict(record = true) {
+  document.getElementById("status").textContent = "Thinking…";
+  try {
+    const r = await fetch("/predict", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ strokes }) });
+    const out = await r.json();
+    if (out.error) throw new Error(out.error);
+    const css = getComputedStyle(document.documentElement);
+    show("cnn", out.cnn, css.getPropertyValue("--cnn")); show("gru", out.gru, css.getPropertyValue("--gru"));
+    document.getElementById("cnnInput").src = out.cnn_input;
+    if (record) history.push(`Stroke ${strokes.length}: CNN → ${out.cnn[0].label}, GRU → ${out.gru[0].label}`);
+    document.getElementById("history").innerHTML = history.join("<br>");
+    document.getElementById("status").textContent = `${strokes.length} stroke${strokes.length > 1 ? "s" : ""}`;
+  } catch (err) { document.getElementById("status").textContent = "Error: " + err.message; }
+}
+reset();
+</script>
+</body>
+</html>

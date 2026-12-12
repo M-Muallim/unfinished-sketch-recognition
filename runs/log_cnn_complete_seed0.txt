@@ -1,2 +1,14 @@
 cnn_complete_seed0: 1,275,594 params on cpu
   epoch  1 loss 1.040 val 0.440 0.613 0.864 0.902 mean 0.705 (39s) *
+  epoch  2 loss 0.287 val 0.509 0.703 0.920 0.950 mean 0.770 (37s) *
+  epoch  3 loss 0.174 val 0.560 0.737 0.931 0.956 mean 0.796 (36s) *
+  epoch  4 loss 0.145 val 0.563 0.754 0.940 0.966 mean 0.806 (37s) *
+  epoch  5 loss 0.128 val 0.558 0.743 0.922 0.952 mean 0.794 (37s)
+  epoch  6 loss 0.109 val 0.557 0.758 0.945 0.974 mean 0.808 (37s) *
+  epoch  7 loss 0.090 val 0.558 0.753 0.940 0.968 mean 0.805 (37s)
+  epoch  8 loss 0.071 val 0.576 0.759 0.950 0.975 mean 0.815 (36s) *
+  epoch  9 loss 0.056 val 0.586 0.767 0.947 0.975 mean 0.819 (36s) *
+  epoch 10 loss 0.046 val 0.578 0.776 0.952 0.975 mean 0.820 (36s) *
+  epoch 11 loss 0.034 val 0.572 0.769 0.951 0.977 mean 0.818 (37s)
+  epoch 12 loss 0.020 val 0.563 0.754 0.943 0.971 mean 0.808 (36s)
+  epoch 13 loss 0.014 val 0.622 0.791 0.961 0.980 mean 0.838 (36s) *
