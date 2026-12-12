@@ -87,34 +87,26 @@ class StrokeByStroke:
         return float(ok.mean())
 
 
-def shuffled_accuracy(model, test: SplitData):
-    """GRU accuracy per stage when the visible strokes are shuffled."""
-    labels = test.labels.numpy()
-    accs = np.zeros((SHUFFLE_REPEATS, len(STAGES)))
-    for r in range(SHUFFLE_REPEATS):
-        for s, st in enumerate(STAGES):
-            visible = [prefix(d, st) for d in test.drawings]
-            seqs = sequences_for(visible, shuffle_seed=1000 * r + s)
-            accs[r, s] = (predict(model, "gru", seqs) == labels).mean()
-    return accs.mean(0).tolist()
-
-
 def multi_stroke_mask(test: SplitData):
     """Which (drawing, stage) pairs have >= 2 visible strokes (shuffling can
     only change those)."""
     return np.array([[n_visible(len(d), st) >= 2 for st in STAGES] for d in test.drawings])
 
 
-@torch.no_grad()
-def stage_predictions(model, arch, test: SplitData, shuffle_seed=None):
-    out = []
-    for s, st in enumerate(STAGES):
-        if arch == "cnn":
-            out.append(predict(model, arch, test.images[:, s].numpy()))
-        else:
-            visible = [prefix(d, st) for d in test.drawings]
-            out.append(predict(model, arch, sequences_for(visible, shuffle_seed)))
-    return np.stack(out, 1)   # (N, 4)
+class StageSequences:
+    """GRU inputs for every test drawing at every stage, in the original order
+    and in SHUFFLE_REPEATS shuffled orders. Built once, reused for every run."""
+
+    def __init__(self, test: SplitData):
+        visible = [[prefix(d, st) for d in test.drawings] for st in STAGES]
+        self.orig = [sequences_for(v) for v in visible]
+        self.shuffled = [[sequences_for(v, shuffle_seed=1000 * k + 7 + s)
+                          for s, v in enumerate(visible)] for k in range(SHUFFLE_REPEATS)]
+
+
+def stage_correct(model, seqs_per_stage, labels):
+    """(N, 4) boolean: is the GRU right on each drawing at each stage?"""
+    return np.stack([predict(model, "gru", seqs) == labels for seqs in seqs_per_stage], 1)
 
 
 def mean_std(xs):
@@ -123,11 +115,18 @@ def mean_std(xs):
 
 
 def main():
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--threads", type=int, default=None,
+                    help="CPU threads for PyTorch (use 1 while other jobs share the CPU)")
+    if (n := ap.parse_args().threads):
+        torch.set_num_threads(n)
     RESULTS_DIR.mkdir(exist_ok=True)
     test = SplitData("test")
     labels = test.labels.numpy()
     sbs = StrokeByStroke(test)
     multi = multi_stroke_mask(test)
+    stage_seqs = StageSequences(test)
     runs, agg = {}, {}
 
     for arch in ("cnn", "gru"):
@@ -145,9 +144,8 @@ def main():
                 per_seed["acc"].append(acc)
                 per_seed["stable"].append(stable)
                 if arch == "gru":
-                    orig = stage_predictions(m, arch, test) == labels[:, None]
-                    shuf_runs = [stage_predictions(m, arch, test, 1000 * k + 7) == labels[:, None]
-                                 for k in range(SHUFFLE_REPEATS)]
+                    orig = stage_correct(m, stage_seqs.orig, labels)
+                    shuf_runs = [stage_correct(m, sh, labels) for sh in stage_seqs.shuffled]
                     shuf = np.mean(shuf_runs, 0)                     # (N, 4) in [0,1]
                     r["shuffled_acc"] = shuf.mean(0).tolist()
                     r["acc_multi"] = [orig[multi[:, s], s].mean() for s in range(4)]
@@ -251,10 +249,14 @@ def plot_shuffle(agg, multi_frac):
                label="original order", color=COLOR[k], capsize=3)
         ax.bar(x + w / 2, 100 * np.array(v["shuf_mean"]), w, yerr=100 * np.array(v["shuf_std"]),
                label="strokes shuffled", color="#bdbdbd", capsize=3)
-        ax.set_xticks(x, [f"{p}\n({100*f:.0f}% ≥2 strokes)" for p, f in zip(PCT, multi_frac)])
+        ax.set_xticks(x, PCT)
+        ax.set_xlabel("Share of strokes visible")
         ax.set_title(LABEL[k]); ax.grid(axis="y", alpha=0.3)
-    axes[0].set_ylabel("Test top-1 accuracy (%)"); axes[0].legend(frameon=False, loc="lower right")
-    fig.tight_layout(); fig.savefig(RESULTS_DIR / "stroke_shuffle.png", dpi=150); plt.close(fig)
+    axes[0].set_ylabel("Test top-1 accuracy (%)"); axes[0].legend(frameon=False, loc="upper left")
+    fig.text(0.5, 0.01, "Test sketches with 2+ visible strokes (the only ones shuffling can change): "
+             + ", ".join(f"{p} {100*f:.0f}%" for p, f in zip(PCT, multi_frac)),
+             ha="center", fontsize=9, color="#555555")
+    fig.tight_layout(rect=(0, 0.05, 1, 1)); fig.savefig(RESULTS_DIR / "stroke_shuffle.png", dpi=150); plt.close(fig)
 
 
 def plot_confusions(test):

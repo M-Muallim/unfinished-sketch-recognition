@@ -1,0 +1,21 @@
+cnn_complete_seed1: 1,275,594 params on cpu
+  epoch  1 loss 1.044 val 0.429 0.601 0.860 0.896 mean 0.696 (36s) *
+  epoch  2 loss 0.285 val 0.480 0.685 0.916 0.952 mean 0.758 (32s) *
+  epoch  3 loss 0.171 val 0.550 0.735 0.928 0.955 mean 0.792 (34s) *
+  epoch  4 loss 0.144 val 0.608 0.773 0.940 0.957 mean 0.820 (35s) *
+  epoch  5 loss 0.125 val 0.528 0.721 0.929 0.969 mean 0.787 (35s)
+  epoch  6 loss 0.112 val 0.575 0.778 0.944 0.968 mean 0.816 (35s)
+  epoch  7 loss 0.095 val 0.581 0.755 0.942 0.959 mean 0.809 (35s)
+  epoch  8 loss 0.074 val 0.593 0.772 0.935 0.954 mean 0.813 (35s)
+  epoch  9 loss 0.056 val 0.599 0.772 0.955 0.974 mean 0.825 (33s) *
+  epoch 10 loss 0.043 val 0.601 0.777 0.950 0.974 mean 0.826 (33s) *
+  epoch 11 loss 0.036 val 0.590 0.776 0.953 0.979 mean 0.825 (32s)
+  epoch 12 loss 0.021 val 0.579 0.774 0.952 0.979 mean 0.821 (32s)
+  epoch 13 loss 0.015 val 0.599 0.787 0.960 0.983 mean 0.833 (34s) *
+  epoch 14 loss 0.009 val 0.618 0.800 0.958 0.981 mean 0.839 (35s) *
+  epoch 15 loss 0.008 val 0.576 0.772 0.955 0.981 mean 0.821 (34s)
+  epoch 16 loss 0.005 val 0.610 0.791 0.959 0.981 mean 0.835 (35s)
+  epoch 17 loss 0.004 val 0.613 0.792 0.962 0.983 mean 0.838 (36s)
+  epoch 18 loss 0.003 val 0.609 0.789 0.962 0.983 mean 0.836 (38s)
+  epoch 19 loss 0.003 val 0.609 0.789 0.962 0.983 mean 0.836 (39s)
+  epoch 20 loss 0.003 val 0.605 0.788 0.963 0.984 mean 0.835 (36s)

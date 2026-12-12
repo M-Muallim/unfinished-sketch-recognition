@@ -76,7 +76,7 @@ def render(drawing, size: int = IMG_SIZE, margin: float = 0.08) -> np.ndarray:
             pts = pts * 2   # a single dot: draw a tiny line so it is visible
         draw.line(pts, fill=255, width=_SCALE * 1 + 2, joint="curve")
     img = img.resize((size, size), Image.Resampling.LANCZOS)
-    return np.asarray(img, dtype=np.uint8)
+    return np.array(img, dtype=np.uint8)
 
 
 # --------------------------------------------------------------------------

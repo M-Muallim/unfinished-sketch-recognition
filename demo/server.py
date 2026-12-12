@@ -31,8 +31,9 @@ def pick_checkpoint(arch, condition):
     best, best_path = -1, None
     for d in RUNS_DIR.glob(f"{arch}_{condition}_seed*"):
         h = d / "history.json"
-        if h.exists() and (d / "best.pt").exists():
-            score = json.loads(h.read_text())["best_val_mean"]
+        if (d / "best.pt").exists():
+            # a run that is still training has no history yet: use it only as a fallback
+            score = json.loads(h.read_text())["best_val_mean"] if h.exists() else 0.0
             if score > best:
                 best, best_path = score, d / "best.pt"
     if best_path is None:

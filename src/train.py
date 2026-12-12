@@ -126,10 +126,21 @@ def main():
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--epochs", type=int, default=None)
     p.add_argument("--threads", type=int, default=None)
+    p.add_argument("--force", action="store_true",
+                   help="retrain even if this run is finished or being trained by another worker")
     a = p.parse_args()
     if a.threads:
         torch.set_num_threads(a.threads)
-    train(a.arch, a.condition, a.seed, a.epochs)
+    out_dir = RUNS_DIR / run_name(a.arch, a.condition, a.seed)
+    if not a.force and ((out_dir / "history.json").exists() or (out_dir / "RUNNING").exists()):
+        print(f"skipping {out_dir.name}: already done or in progress")
+        return
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "RUNNING").touch()
+    try:
+        train(a.arch, a.condition, a.seed, a.epochs)
+    finally:
+        (out_dir / "RUNNING").unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

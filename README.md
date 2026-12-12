@@ -15,7 +15,18 @@ Each model is trained in two ways: on **complete** drawings only, or on **partia
 1. Partial-sketch training improves early recognition.
 2. Shuffling the strokes at test time hurts the GRU.
 
-Results are in [`results/results.md`](results/results.md) and the report in [`report/`](report/).
+## Results (test set, mean ± std over 3 seeds)
+
+| Configuration | 25% | 50% | 75% | 100% | Stable by halfway |
+|---|---|---|---|---|---|
+| CNN, complete only | 61.2 ± 0.1 | 80.1 ± 0.4 | 95.9 ± 0.1 | 97.6 ± 0.1 | 78.4 ± 0.4 |
+| CNN, partial training | 81.3 ± 0.3 | 92.6 ± 0.1 | 97.0 ± 0.1 | 97.2 ± 0.2 | 90.4 ± 0.2 |
+| GRU, complete only | 56.2 ± 0.9 | 76.4 ± 0.3 | 94.8 ± 0.1 | 97.5 ± 0.2 | 75.4 ± 0.2 |
+| GRU, partial training | 83.9 ± 0.1 | 92.1 ± 0.1 | 96.5 ± 0.1 | 97.0 ± 0.2 | 90.8 ± 0.1 |
+
+Both hypotheses are supported: partial training adds 20 to 28 points at 25% for about half a point at 100%, and shuffling the strokes costs the GRU up to 9.3 points (complete-only) or 5.1 points (partial-trained). Full tables: [`results/results.md`](results/results.md). Report: [`report/report.pdf`](report/report.pdf).
+
+![Accuracy by completion stage](results/accuracy_curves.png)
 
 ![Example drawings at each completion stage](results/examples.png)
 
@@ -25,12 +36,13 @@ Results are in [`results/results.md`](results/results.md) and the report in [`re
 pip install -r requirements.txt
 
 python -m src.prepare_data        # 1. download + sample + split + render (about 1 GB download, ~2 min)
-bash scripts/run_all.sh           # 2. train all 12 runs (about 2 h on 4 CPU cores, minutes on a GPU)
+bash scripts/run_all.sh           # 2. train all 12 runs (about 2.5 h on 4 CPU cores, minutes on a GPU)
+                                  #    finished runs are skipped; the trained checkpoints are already in runs/
 python -m src.evaluate            # 3. test-set metrics, tables and figures -> results/
 python -m demo.server             # 4. live drawing demo -> http://localhost:8000
 ```
 
-A single run: `python -m src.train --arch gru --condition partial --seed 0`. A GPU is used automatically when PyTorch can see one.
+A single run: `python -m src.train --arch gru --condition partial --seed 0` (add `--force` to retrain a finished run). A GPU is used automatically when PyTorch can see one.
 
 ## Data
 
@@ -66,7 +78,7 @@ src/evaluate.py       all test metrics, tables and figures
 scripts/run_all.sh    the 12 runs
 scripts/plot_examples.py  example figure
 demo/                 live drawing demo (Python standard-library server + HTML canvas)
-runs/                 training logs and histories (checkpoints in the GitHub release)
+runs/                 the 12 trained checkpoints (best.pt), histories and logs
 results/              tables and figures
 report/               the written report
 ```
