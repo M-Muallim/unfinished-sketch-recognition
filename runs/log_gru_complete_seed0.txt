@@ -1,0 +1,2 @@
+gru_complete_seed0: 373,322 params on cpu
+  epoch  1 loss 2.257 val 0.053 0.110 0.183 0.194 mean 0.135 (56s) *

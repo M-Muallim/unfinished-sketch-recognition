@@ -1,0 +1,2 @@
+cnn_complete_seed0: 1,275,594 params on cpu
+  epoch  1 loss 1.040 val 0.440 0.613 0.864 0.902 mean 0.705 (39s) *
