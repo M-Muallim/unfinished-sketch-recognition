@@ -36,16 +36,18 @@ for i in (0, 1):
         dx, dy = OFFSET.get((i, k), (-16, 0))
         ax.annotate(f"{means[k][i]:.1f}", (x[i], means[k][i]), xytext=(dx, dy), textcoords="offset points",
                     ha="right" if dx < 0 else "left", va="center", color=LAB[k], fontsize=20, fontweight="bold")
-# 75% and 100%: the four values are within 2 points, so they are listed in a column below the points, highest first
+# 75% and 100%: the four values are within 3 points, so each label is spread out and joined to its point by a thin line
+SLOTS = {2: (2.12, [91.5, 87.5, 83.5, 79.5]), 3: (3.12, [92.0, 88.0, 84.0, 80.0])}
 for i in (2, 3):
+    lx, ys = SLOTS[i]
     order = sorted(series, key=lambda t: -means[t[0]][i])
-    for j, (k, c, ls, lab) in enumerate(order):
-        tag = ("CNN" if k.startswith("cnn") else "GRU") + (" partial" if "partial" in k else " complete")
-        ax.text(x[i], 81 - 3.4 * j, f"{tag} {means[k][i]:.1f}", ha="center", va="center",
-                color=LAB[k], fontsize=18, fontweight="bold" if "partial" in k else "normal")
-ax.set_xticks(x, PCT); ax.set_xlim(-0.75, 3.45); ax.set_ylim(50, 100)
+    for (k, c, ls, lab), ly in zip(order, ys):
+        ax.annotate(f"{means[k][i]:.1f}", xy=(x[i], means[k][i]), xytext=(lx, ly), ha="left", va="center",
+                    color=LAB[k], fontsize=20, fontweight="bold",
+                    arrowprops=dict(arrowstyle="-", color=LAB[k], lw=1.2, shrinkA=2, shrinkB=6))
+ax.set_xticks(x, PCT); ax.set_xlim(-0.75, 3.55); ax.set_ylim(50, 100)
 ax.set_xlabel("Share of strokes visible"); ax.set_ylabel("Test accuracy (%)")
-ax.legend(frameon=False, loc="lower right", fontsize=19, bbox_to_anchor=(1.0, 0.0))
+ax.legend(frameon=False, loc="lower right", fontsize=19, bbox_to_anchor=(1.0, 0.0))  # below the labels
 fig.tight_layout(); fig.savefig(out / "curves.png", dpi=110, facecolor=BG); plt.close(fig)
 
 # 2. stable by halfway
