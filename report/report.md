@@ -12,11 +12,11 @@ People can usually tell what someone is drawing long before the drawing is finis
 1. **Does training on partial sketches help a model recognise objects earlier?** We compare models trained on finished drawings only with models trained on a mix of 25%, 50%, 75% and 100% complete drawings.
 2. **Does the order of pen strokes carry useful information?** We compare a convolutional neural network (CNN), which sees only the picture, with a gated recurrent unit (GRU) network, which reads the pen movements in order, and we test the GRU on drawings whose strokes have been shuffled.
 
-Our hypotheses were that partial-sketch training improves early recognition, and that shuffling the strokes reduces the GRU's accuracy.
+Earlier work on sketch recognition with recurrent networks [[2]](#ref2) motivates the sequence model. Our hypotheses were that partial-sketch training improves early recognition, and that shuffling the strokes reduces the GRU's accuracy.
 
 # 2. Data
 
-**Source.** We use Google's Quick, Draw! dataset [1], in its *simplified* form: each drawing is a list of strokes, each stroke a list of (x, y) points, scaled to a 0–255 box and simplified with the Ramer–Douglas–Peucker algorithm. Stroke order and point order are preserved.
+**Source.** We use Google's Quick, Draw! dataset [[1]](#ref1), in its *simplified* form: each drawing is a list of strokes, each stroke a list of (x, y) points, scaled to a 0–255 box and simplified with the Ramer–Douglas–Peucker algorithm. Stroke order and point order are preserved.
 
 **Sampling.** We chose 10 everyday categories: apple, banana, bicycle, car, cat, clock, fish, house, tree and umbrella. From each, we kept only drawings that the game's own classifier recognised (to reduce label noise) and sampled 2,000 at random with a fixed seed, for 20,000 drawings in total.
 
@@ -32,9 +32,9 @@ Our hypotheses were that partial-sketch training improves early recognition, and
 
 # 3. Models
 
-**CNN.** Three convolutional blocks, each a 3 × 3 convolution (32, 64 and 128 filters), batch normalisation, ReLU and 2 × 2 max pooling, reduce the 48 × 48 input to 128 × 6 × 6 feature maps. A classifier with dropout (0.3), a 256-unit hidden layer and a 10-way output follows. The network has 1.28 million parameters.
+**CNN.** A small convolutional network [[4]](#ref4). Three convolutional blocks, each a 3 × 3 convolution (32, 64 and 128 filters), batch normalisation [[5]](#ref5), ReLU and 2 × 2 max pooling, reduce the 48 × 48 input to 128 × 6 × 6 feature maps. A classifier with dropout (0.3), a 256-unit hidden layer and a 10-way output follows. The network has 1.28 million parameters.
 
-**GRU.** Each input point is embedded by a linear layer (6 → 64) with ReLU and read by a two-layer unidirectional GRU with 192 hidden units (dropout 0.2 between layers). The top layer's hidden state after the last real point is passed through dropout (0.3) and a linear layer to 10 outputs. Variable-length sequences are padded and packed, so padding never affects the output. The network has 0.37 million parameters.
+**GRU.** Each input point is embedded by a linear layer (6 → 64) with ReLU and read by a two-layer unidirectional GRU [[3]](#ref3) with 192 hidden units (dropout 0.2 between layers). The top layer's hidden state after the last real point is passed through dropout (0.3) and a linear layer to 10 outputs. Variable-length sequences are padded and packed, so padding never affects the output. The network has 0.37 million parameters.
 
 # 4. Experimental setup
 
@@ -42,7 +42,7 @@ Our hypotheses were that partial-sketch training improves early recognition, and
 
 **Matched budget.** Each epoch uses every training drawing exactly once, so both conditions of an architecture take the same number of gradient steps: 20 epochs for the CNN and 25 for the GRU, with batch size 128.
 
-**Optimisation.** Both models minimise cross-entropy loss with Adam, a one-cycle learning-rate schedule (peak 10⁻³ for the CNN, 2 × 10⁻³ for the GRU) and gradient-norm clipping at 1.0, implemented in PyTorch.
+**Optimisation.** Both models minimise cross-entropy loss with Adam [[6]](#ref6), a one-cycle learning-rate schedule [[7]](#ref7) (peak 10⁻³ for the CNN, 2 × 10⁻³ for the GRU) and gradient-norm clipping at 1.0, implemented in PyTorch [[8]](#ref8).
 
 **Model selection.** After every epoch we measure validation accuracy at all four stages and keep the checkpoint with the highest mean of the four.
 
@@ -123,18 +123,18 @@ The code, trained checkpoints and a live drawing demo that updates its top three
 
 # References
 
-[1] Google Creative Lab. *The Quick, Draw! Dataset.* <https://github.com/googlecreativelab/quickdraw-dataset>, CC BY 4.0.
+[]{#ref1}\[1\] Google Creative Lab. *The Quick, Draw! Dataset.* GitHub, CC BY 4.0. <https://github.com/googlecreativelab/quickdraw-dataset>
 
-[2] D. Ha and D. Eck. A Neural Representation of Sketch Drawings. *ICLR*, 2018.
+[]{#ref2}\[2\] D. Ha and D. Eck. A Neural Representation of Sketch Drawings. *ICLR*, 2018. arXiv:1704.03477. <https://arxiv.org/abs/1704.03477>
 
-[3] K. Cho, B. van Merriënboer, C. Gulcehre, D. Bahdanau, F. Bougares, H. Schwenk and Y. Bengio. Learning Phrase Representations using RNN Encoder–Decoder for Statistical Machine Translation. *EMNLP*, 2014.
+[]{#ref3}\[3\] K. Cho, B. van Merriënboer, C. Gulcehre, D. Bahdanau, F. Bougares, H. Schwenk and Y. Bengio. Learning Phrase Representations using RNN Encoder–Decoder for Statistical Machine Translation. *EMNLP*, 2014. arXiv:1406.1078. <https://arxiv.org/abs/1406.1078>
 
-[4] Y. LeCun, L. Bottou, Y. Bengio and P. Haffner. Gradient-Based Learning Applied to Document Recognition. *Proceedings of the IEEE*, 86(11), 1998.
+[]{#ref4}\[4\] Y. LeCun, L. Bottou, Y. Bengio and P. Haffner. Gradient-Based Learning Applied to Document Recognition. *Proceedings of the IEEE*, 86(11), 1998. doi:10.1109/5.726791. <https://doi.org/10.1109/5.726791>
 
-[5] S. Ioffe and C. Szegedy. Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift. *ICML*, 2015.
+[]{#ref5}\[5\] S. Ioffe and C. Szegedy. Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift. *ICML*, 2015. arXiv:1502.03167. <https://arxiv.org/abs/1502.03167>
 
-[6] D. P. Kingma and J. Ba. Adam: A Method for Stochastic Optimization. *ICLR*, 2015.
+[]{#ref6}\[6\] D. P. Kingma and J. Ba. Adam: A Method for Stochastic Optimization. *ICLR*, 2015. arXiv:1412.6980. <https://arxiv.org/abs/1412.6980>
 
-[7] L. N. Smith and N. Topin. Super-Convergence: Very Fast Training of Neural Networks Using Large Learning Rates. arXiv:1708.07120, 2017.
+[]{#ref7}\[7\] L. N. Smith and N. Topin. Super-Convergence: Very Fast Training of Neural Networks Using Large Learning Rates. arXiv:1708.07120, 2017. <https://arxiv.org/abs/1708.07120>
 
-[8] A. Paszke et al. PyTorch: An Imperative Style, High-Performance Deep Learning Library. *NeurIPS*, 2019.
+[]{#ref8}\[8\] A. Paszke et al. PyTorch: An Imperative Style, High-Performance Deep Learning Library. *NeurIPS*, 2019. arXiv:1912.01703. <https://arxiv.org/abs/1912.01703>
