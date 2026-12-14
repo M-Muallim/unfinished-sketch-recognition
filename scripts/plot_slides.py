@@ -18,17 +18,34 @@ out = RESULTS_DIR / "slides"; out.mkdir(exist_ok=True)
 def style(ax):
     ax.set_facecolor(BG); ax.spines[["top", "right"]].set_visible(False); ax.grid(axis="y", alpha=0.35)
 
-# 1. accuracy curves
+# 1. accuracy curves, every value labelled
 fig, ax = plt.subplots(figsize=(15, 7.2), facecolor=BG); style(ax)
 x = np.arange(4)
-for k, c, ls, lab in [("cnn_complete", CNN_L, "--", "CNN, complete only"), ("gru_complete", GRU_L, "--", "GRU, complete only"),
-                      ("cnn_partial", CNN, "-", "CNN, partial training"), ("gru_partial", GRU, "-", "GRU, partial training")]:
+series = [("cnn_complete", CNN_L, "--", "CNN, complete only"), ("gru_complete", GRU_L, "--", "GRU, complete only"),
+          ("cnn_partial", CNN, "-", "CNN, partial training"), ("gru_partial", GRU, "-", "GRU, partial training")]
+means = {}
+for k, c, ls, lab in series:
     m, s = 100 * np.array(S[k]["acc_mean"]), 100 * np.array(S[k]["acc_std"])
+    means[k] = m
     ax.errorbar(x, m, yerr=s, color=c, ls=ls, lw=4, marker="o", ms=11, capsize=5, label=lab)
-    ax.annotate(f"{m[0]:.1f}%", (x[0], m[0]), xytext=(-18, 0), textcoords="offset points", ha="right", va="center", color=c, fontsize=22, fontweight="bold")
-ax.set_xticks(x, PCT); ax.set_xlim(-0.6, 3.2); ax.set_ylim(50, 100)
+LAB = {"cnn_complete": CNN, "gru_complete": GRU, "cnn_partial": CNN, "gru_partial": GRU}
+# 25% and 50%: the lines are far apart, so each label sits to the left of its point
+OFFSET = {(1, "cnn_partial"): (-16, 14), (1, "gru_partial"): (14, -22)}  # 92.6 and 92.1 would overlap
+for i in (0, 1):
+    for k, c, _, _ in series:
+        dx, dy = OFFSET.get((i, k), (-16, 0))
+        ax.annotate(f"{means[k][i]:.1f}", (x[i], means[k][i]), xytext=(dx, dy), textcoords="offset points",
+                    ha="right" if dx < 0 else "left", va="center", color=LAB[k], fontsize=20, fontweight="bold")
+# 75% and 100%: the four values are within 2 points, so they are listed in a column below the points, highest first
+for i in (2, 3):
+    order = sorted(series, key=lambda t: -means[t[0]][i])
+    for j, (k, c, ls, lab) in enumerate(order):
+        tag = ("CNN" if k.startswith("cnn") else "GRU") + (" partial" if "partial" in k else " complete")
+        ax.text(x[i], 81 - 3.4 * j, f"{tag} {means[k][i]:.1f}", ha="center", va="center",
+                color=LAB[k], fontsize=18, fontweight="bold" if "partial" in k else "normal")
+ax.set_xticks(x, PCT); ax.set_xlim(-0.75, 3.45); ax.set_ylim(50, 100)
 ax.set_xlabel("Share of strokes visible"); ax.set_ylabel("Test accuracy (%)")
-ax.legend(frameon=False, loc="lower right", fontsize=21)
+ax.legend(frameon=False, loc="lower right", fontsize=19, bbox_to_anchor=(1.0, 0.0))
 fig.tight_layout(); fig.savefig(out / "curves.png", dpi=110, facecolor=BG); plt.close(fig)
 
 # 2. stable by halfway
