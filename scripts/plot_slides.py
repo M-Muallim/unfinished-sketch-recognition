@@ -18,37 +18,23 @@ out = RESULTS_DIR / "slides"; out.mkdir(exist_ok=True)
 def style(ax):
     ax.set_facecolor(BG); ax.spines[["top", "right"]].set_visible(False); ax.grid(axis="y", alpha=0.35)
 
-# 1. accuracy curves, every value labelled
+# 1. accuracy by stage: grouped bars, every value printed on its own bar
 fig, ax = plt.subplots(figsize=(15, 7.2), facecolor=BG); style(ax)
 x = np.arange(4)
-series = [("cnn_complete", CNN_L, "--", "CNN, complete only"), ("gru_complete", GRU_L, "--", "GRU, complete only"),
-          ("cnn_partial", CNN, "-", "CNN, partial training"), ("gru_partial", GRU, "-", "GRU, partial training")]
-means = {}
-for k, c, ls, lab in series:
-    m, s = 100 * np.array(S[k]["acc_mean"]), 100 * np.array(S[k]["acc_std"])
-    means[k] = m
-    ax.errorbar(x, m, yerr=s, color=c, ls=ls, lw=4, marker="o", ms=11, capsize=5, label=lab)
-LAB = {"cnn_complete": CNN, "gru_complete": GRU, "cnn_partial": CNN, "gru_partial": GRU}
-# 25% and 50%: the lines are far apart, so each label sits to the left of its point
-OFFSET = {(1, "cnn_partial"): (-16, 14), (1, "gru_partial"): (14, -22)}  # 92.6 and 92.1 would overlap
-for i in (0, 1):
-    for k, c, _, _ in series:
-        dx, dy = OFFSET.get((i, k), (-16, 0))
-        ax.annotate(f"{means[k][i]:.1f}", (x[i], means[k][i]), xytext=(dx, dy), textcoords="offset points",
-                    ha="right" if dx < 0 else "left", va="center", color=LAB[k], fontsize=20, fontweight="bold")
-# 75% and 100%: the four values are within 3 points, so each label is spread out and joined to its point by a thin line
-SLOTS = {2: (2.12, [91.5, 87.5, 83.5, 79.5]), 3: (3.12, [92.0, 88.0, 84.0, 80.0])}
-for i in (2, 3):
-    lx, ys = SLOTS[i]
-    order = sorted(series, key=lambda t: -means[t[0]][i])
-    for (k, c, ls, lab), ly in zip(order, ys):
-        ax.annotate(f"{means[k][i]:.1f}", xy=(x[i], means[k][i]), xytext=(lx, ly), ha="left", va="center",
-                    color=LAB[k], fontsize=20, fontweight="bold",
-                    arrowprops=dict(arrowstyle="-", color=LAB[k], lw=1.2, shrinkA=2, shrinkB=6))
-ax.set_xticks(x, PCT); ax.set_xlim(-0.75, 3.55); ax.set_ylim(50, 100)
+series = [("cnn_complete", CNN_L, "CNN, complete only"), ("cnn_partial", CNN, "CNN, partial training"),
+          ("gru_complete", GRU_L, "GRU, complete only"), ("gru_partial", GRU, "GRU, partial training")]
+w = 0.2
+for j, (k, c, lab) in enumerate(series):
+    m = 100 * np.array(S[k]["acc_mean"])
+    pos = x + (j - 1.5) * w
+    ax.bar(pos, m, w * 0.92, color=c, label=lab)
+    for px, v in zip(pos, m):  # the value, written upright inside the top of its own bar
+        ax.text(px, v - 2, f"{v:.1f}", ha="center", va="top", rotation=90, fontsize=21, fontweight="bold",
+                color="#FFFFFF" if "partial" in k else INK)
+ax.set_xticks(x, PCT); ax.set_ylim(0, 100); ax.set_yticks(range(0, 101, 20))
 ax.set_xlabel("Share of strokes visible"); ax.set_ylabel("Test accuracy (%)")
-ax.legend(frameon=False, loc="lower right", fontsize=19, bbox_to_anchor=(1.0, 0.0))  # below the labels
-fig.tight_layout(); fig.savefig(out / "curves.png", dpi=110, facecolor=BG); plt.close(fig)
+fig.legend(*ax.get_legend_handles_labels(), frameon=False, loc="upper center", ncol=4, fontsize=17, columnspacing=1.4, handlelength=1.2)
+fig.tight_layout(rect=(0, 0, 1, 0.92)); fig.savefig(out / "curves.png", dpi=110, facecolor=BG); plt.close(fig)
 
 # 2. stable by halfway
 fig, ax = plt.subplots(figsize=(15, 5.2), facecolor=BG); style(ax); ax.grid(False)
